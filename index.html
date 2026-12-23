@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>棉花糖節拍 MARSHMALLOW // 2K</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* 全域手帳字體與防誤觸設定 */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #fff9f2;
+      color: #5c4742;
+      font-family: 'Fredoka', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    /* 暖奶油手帳紙感背景＋細緻點陣 */
+    .paper-bg {
+      background-color: #fff9f2;
+      background-image:
+        radial-gradient(circle at 18% 14%, rgba(255, 194, 214, 0.35), transparent 36%),
+        radial-gradient(circle at 84% 20%, rgba(168, 230, 226, 0.38), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(255, 226, 154, 0.35), transparent 44%),
+        radial-gradient(#e7d6c6 1.15px, transparent 1.15px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 22px 22px;
+    }
+
+    /* 手帳貼紙卡片質感 */
+    .sticker-card {
+      background: rgba(255, 253, 249, 0.92);
+      border: 2.5px solid #e9d5c5;
+      box-shadow:
+        0 10px 0 #ead7c8,
+        0 18px 34px rgba(133, 98, 86, 0.14);
+    }
+
+    /* 膠帶裝飾 */
+    .washi-tape {
+      background: linear-gradient(90deg, rgba(255, 182, 204, 0.72), rgba(255, 218, 163, 0.72));
+      box-shadow: 0 2px 6px rgba(160, 120, 105, 0.12);
+    }
+
+    /* 可愛按鍵彈跳回饋 */
+    .jelly-btn {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+    .jelly-btn:active {
+      transform: translateY(4px) scale(0.98);
+    }
+
+    /* 遊戲畫布滿版自適應 */
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="paper-bg flex flex-col w-full h-full overflow-hidden">
+  <!-- 遊戲主容器 -->
+  <div id="app" class="relative w-full h-full flex flex-col overflow-hidden">
+
+    <!-- 頂部 HUD（遊戲中顯示） -->
+    <header id="hud" class="hidden absolute top-0 left-0 right-0 z-20 px-3 sm:px-6 pt-3 pb-2 pointer-events-none">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+        <!-- 分數與最高分 -->
+        <div class="sticker-card rounded-2xl px-3 sm:px-4 py-2 flex items-center gap-3 shadow-none border-2">
+          <div>
+            <div class="text-[10px] sm:text-xs font-bold text-[#a47c70]">分數</div>
+            <div id="hud-score" class="text-lg sm:text-2xl font-black tabular-nums text-[#5c4742] leading-tight">0</div>
+          </div>
+          <div class="h-7 w-[2px] rounded-full bg-[#edd9ca]"></div>
+          <div>
+            <div class="text-[10px] sm:text-xs font-bold text-[#d4729a]">最高分</div>
+            <div id="hud-high-score" class="text-sm sm:text-lg font-extrabold tabular-nums text-[#c45b88] leading-tight">0</div>
+          </div>
+        </div>
+
+        <!-- 愛心/生命值條 -->
+        <div class="sticker-card rounded-2xl px-3 sm:px-4 py-2 flex-1 max-w-[210px] sm:max-w-[260px] shadow-none border-2">
+          <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold mb-1">
+            <span class="text-[#e06a99]">♥ 元氣值</span>
+            <span id="hud-hp-text" class="tabular-nums text-[#5c4742]">100%</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-[#f5e7dc] border border-[#e3cbb9] overflow-hidden">
+            <div id="hud-hp-bar" class="h-full w-full rounded-full transition-all duration-150 bg-gradient-to-r from-[#ff9ebb] via-[#ffd38a] to-[#7dd8cf]"></div>
+          </div>
+        </div>
+
+        <!-- 靜音與暫停按鈕 -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+          <button id="btn-mute" type="button" aria-label="切換靜音"
+            class="jelly-btn sticker-card rounded-2xl p-2.5 text-[#7a5b52] hover:text-[#d4628f] shadow-none border-2">
+            <svg id="icon-sound-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="icon-sound-off" class="w-5 h-5 hidden text-[#e06a7b]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+          </button>
+          <button id="btn-pause" type="button"
+            class="jelly-btn sticker-card rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-black text-[#6b4f47] hover:text-[#d4628f] shadow-none border-2">
+            暫停
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 遊戲主畫布 -->
+    <main class="relative w-full h-full flex-1">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- 輕柔提示訊息列 -->
+      <div id="toast-msg" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 sticker-card px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-[#7c584e] shadow-none border-2"></div>
+    </main>
+
+    <!-- 開始畫面 -->
+    <section id="screen-start" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#fff6eb]/65 backdrop-blur-[2px]">
+      <div class="relative sticker-card rounded-[2rem] max-w-md w-full p-6 sm:p-8 text-center">
+        <!-- 頂部紙膠帶裝飾 -->
+        <div class="washi-tape w-28 h-6 rounded-md mx-auto -mt-10 mb-4 rotate-[-2deg]"></div>
+
+        <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#ffe6ef] border border-[#f5bfd3] text-[#c85b88] text-xs font-extrabold tracking-wider mb-3">
+          <span>✦ PASTEL JOURNAL 2K ✦</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-black text-[#5c4742] tracking-tight mb-1">
+          棉花糖節拍
+        </h1>
+        <p class="text-xs sm:text-sm font-extrabold tracking-[0.26em] text-[#5ba8a0] mb-6">
+          MARSHMALLOW // 2K
+        </p>
+
+        <div class="grid grid-cols-2 gap-3 mb-5">
+          <div class="rounded-2xl py-3.5 bg-[#e7f7f5] border-2 border-[#9fdcd5] text-[#3c8d85] font-black text-lg">
+            ← 薄荷左鍵
+          </div>
+          <div class="rounded-2xl py-3.5 bg-[#ffebf2] border-2 border-[#f7b8cf] text-[#c95a88] font-black text-lg">
+            草莓右鍵 →
+          </div>
+        </div>
+
+        <p class="text-xs sm:text-sm text-[#7c6159] leading-relaxed mb-5">
+          桌面按 <span class="font-black text-[#4d9991]">← / →</span> 左右方向鍵，手機可直接點按下方左右雙軌道！隨著節奏推進，八音盒速度與棉花糖密度會慢慢變快喔。
+        </p>
+
+        <div class="flex items-center justify-between text-xs font-bold text-[#8c6e65] bg-[#fff4e8] rounded-2xl px-4 py-3 mb-6 border border-[#ebd7c7]">
+          <span>手帳最高分</span>
+          <span id="start-high-score" class="text-base font-black text-[#cf5d8d] tabular-nums">0</span>
+        </div>
+
+        <button id="btn-start" type="button"
+          class="jelly-btn w-full py-4 rounded-2xl text-lg font-black tracking-wider text-white bg-gradient-to-r from-[#ff9ebb] via-[#ffb5a7] to-[#7bd5cc] border-2 border-white shadow-[0_6px_0_#d9879f]">
+          開始遊戲 ♪
+        </button>
+      </div>
+    </section>
+
+    <!-- 暫停選單 -->
+    <section id="screen-pause" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#fff6eb]/75 backdrop-blur-[2px]">
+      <div class="relative sticker-card rounded-[2rem] max-w-sm w-full p-6 sm:p-7 text-center">
+        <div class="washi-tape w-24 h-5 rounded-md mx-auto -mt-9 mb-4 rotate-[2deg]"></div>
+        <h2 class="text-2xl sm:text-3xl font-black text-[#5c4742] mb-1.5">休息一下 ☕</h2>
+        <p class="text-xs sm:text-sm text-[#7c6159] mb-6">節奏已暫停（操作：← / → 左右鍵），喝口茶再出發吧！</p>
+
+        <div class="flex flex-col gap-3">
+          <button id="btn-resume" type="button"
+            class="jelly-btn w-full py-3.5 rounded-2xl text-base font-black text-white bg-gradient-to-r from-[#7bd5cc] to-[#98e2d5] border-2 border-white shadow-[0_5px_0_#59a9a0]">
+            繼續遊戲
+          </button>
+          <button id="btn-restart-pause" type="button"
+            class="jelly-btn w-full py-3.5 rounded-2xl text-base font-bold text-[#6b4f47] bg-[#fff2e4] border-2 border-[#e8d2c1] shadow-[0_4px_0_#d8c0ad]">
+            重新開始
+          </button>
+          <button id="btn-home-pause" type="button"
+            class="jelly-btn w-full py-3 rounded-2xl text-sm font-bold text-[#8c6e65] bg-white border-2 border-[#efe0d4]">
+            回到主畫面
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 遊戲結束畫面 -->
+    <section id="screen-gameover" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 bg-[#fff6eb]/80 backdrop-blur-[2px]">
+      <div class="relative sticker-card rounded-[2rem] max-w-md w-full p-6 sm:p-8 text-center">
+        <div class="washi-tape w-28 h-6 rounded-md mx-auto -mt-10 mb-3 rotate-[-1.5deg]"></div>
+        <div class="inline-block px-3.5 py-1 rounded-full bg-[#ffe8d6] border border-[#f2c8a4] text-[#b97748] text-xs font-extrabold tracking-wider mb-2">
+          ✦ TODAY'S PAGE ✦
+        </div>
+        <h2 class="text-3xl sm:text-4xl font-black text-[#5c4742] mb-1">演奏結束！</h2>
+        <p id="gameover-new-record" class="hidden text-xs sm:text-sm font-black text-[#e06a99] mb-3">
+          ★ 寫下新的手帳最高分啦！ ★
+        </p>
+
+        <div class="grid grid-cols-2 gap-3 my-4">
+          <div class="rounded-2xl bg-[#fff4e8] border-2 border-[#edd8c7] p-3.5">
+            <div class="text-xs font-bold text-[#8c6e65]">最終分數</div>
+            <div id="go-score" class="text-2xl sm:text-3xl font-black text-[#5c4742] tabular-nums mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-[#ffeff5] border-2 border-[#f7cadb] p-3.5">
+            <div class="text-xs font-bold text-[#c95a88]">最高分</div>
+            <div id="go-high-score" class="text-2xl sm:text-3xl font-black text-[#c95a88] tabular-nums mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-[#e9f8f6] border-2 border-[#b4e4de] p-3">
+            <div class="text-xs font-bold text-[#42948c]">最大連擊</div>
+            <div id="go-max-combo" class="text-xl font-black text-[#347c75] tabular-nums mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-[#fff9e4] border-2 border-[#f0dfa0] p-3">
+            <div class="text-xs font-bold text-[#a9812e]">準確率</div>
+            <div id="go-accuracy" class="text-xl font-black text-[#8f6a1f] tabular-nums mt-0.5">0.0%</div>
+          </div>
+        </div>
+
+        <div class="flex justify-around text-xs font-bold text-[#7c6159] bg-[#fff7ee] rounded-2xl py-2.5 px-3 mb-6 border border-[#edd9ca]">
+          <span>超棒 <strong id="go-perfect" class="text-[#d4628f]">0</strong></span>
+          <span>甜甜的 <strong id="go-good" class="text-[#42948c]">0</strong></span>
+          <span>漏接 <strong id="go-miss" class="text-[#c77d6b]">0</strong></span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <button id="btn-restart-go" type="button"
+            class="jelly-btn flex-1 py-3.5 rounded-2xl text-base font-black text-white bg-gradient-to-r from-[#ff9ebb] via-[#ffb5a7] to-[#7bd5cc] border-2 border-white shadow-[0_5px_0_#d9879f]">
+            再玩一次 ♡
+          </button>
+          <button id="btn-home-go" type="button"
+            class="jelly-btn py-3.5 px-5 rounded-2xl text-sm font-bold text-[#6b4f47] bg-[#fff2e4] border-2 border-[#e8d2c1] shadow-[0_4px_0_#d8c0ad]">
+            主畫面
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * CONFIG 設定物件
+     * 集中管理 2 鍵左右方向鍵、粉彩手帳配色、速度、判定視窗與音效參數
+     * =========================================================================
+     */
+    const CONFIG = {
+      lanes: 2,
+      keys: ['ArrowLeft', 'ArrowRight'],
+      keyLabels: ['←', '→'],
+
+      // 馬卡龍薄荷藍（左軌）與草莓粉紅（右軌）
+      laneColors: [
+        {
+          main: '#7bd5cc',
+          light: '#d8f5f1',
+          border: '#4fa89f',
+          glow: 'rgba(123, 213, 204, 0.45)',
+          tint: 'rgba(123, 213, 204, 0.16)',
+        },
+        {
+          main: '#ff9ebb',
+          light: '#ffe6ee',
+          border: '#e57397',
+          glow: 'rgba(255, 158, 187, 0.45)',
+          tint: 'rgba(255, 158, 187, 0.16)',
+        },
+      ],
+
+      // 手帳紙感與判定線設定
+      paper: {
+        trackBg: 'rgba(255, 252, 247, 0.88)',
+        lineColor: '#d8bfa9',
+        hitLineColor: '#ff9ebb',
+        inkColor: '#5c4742',
+      },
+
+      hitLineRatio: 0.82,
+      noteHeight: 28,
+      baseTravelTime: 1.45,
+      minTravelTime: 0.72,
+
+      // 判定視窗（秒）
+      timing: {
+        perfect: 0.088,
+        good: 0.17,
+        miss: 0.215,
+      },
+
+      // 計分與元氣值（HP）
+      scoring: {
+        perfect: 300,
+        good: 150,
+        miss: 0,
+        comboBonusStep: 10,
+      },
+      hp: {
+        initial: 100,
+        max: 100,
+        perfectHeal: 3.5,
+        goodHeal: 1.2,
+        missDrain: 12.5,
+      },
+
+      // 八音盒與輕快合成器節奏設定
+      audio: {
+        baseBPM: 118,
+        maxBPM: 162,
+        lookaheadSec: 0.12,
+        scheduleIntervalMs: 25,
+        masterGain: 0.34,
+      },
+
+      storageKeyHighScore: 'marshmallow_pulse_2k_highscore_v1',
+    };
+
+    /**
+     * 安全讀寫 LocalStorage
+     */
+    const StorageUtil = {
+      getHighScore() {
+        try {
+          const val = localStorage.getItem(CONFIG.storageKeyHighScore);
+          const num = parseInt(val || '0', 10);
+          return Number.isFinite(num) && num >= 0 ? num : 0;
+        } catch (err) {
+          return 0;
+        }
+      },
+      setHighScore(score) {
+        try {
+          localStorage.setItem(CONFIG.storageKeyHighScore, String(Math.floor(score)));
+        } catch (err) {
+          // 忽略受限儲存環境錯誤
+        }
+      },
+    };
+
+    function showToast(msg, duration = 2200) {
+      const el = document.getElementById('toast-msg');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, duration);
+    }
+
+    /**
+     * =========================================================================
+     * AudioManager 類別
+     * 使用 Web Audio API 即時合成甜美八音盒旋律、柔和節拍與清脆打擊音效
+     * =========================================================================
+     */
+    class AudioManager {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.isMuted = false;
+        this.isPlaying = false;
+        this.currentBPM = CONFIG.audio.baseBPM;
+        this.stepIndex = 0;
+        this.nextNoteTime = 0;
+        this.timerId = null;
+        this.onBeatCallback = null;
+      }
+
+      async unlock() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.isMuted ? 0 : CONFIG.audio.masterGain;
+            this.masterGain.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === 'suspended') {
+            await this.ctx.resume();
+          }
+          return true;
+        } catch (err) {
+          showToast('無法啟用音效，仍可進行視覺遊玩喔');
+          return false;
+        }
+      }
+
+      now() {
+        return this.ctx ? this.ctx.currentTime : performance.now() / 1000;
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(
+            this.isMuted ? 0 : CONFIG.audio.masterGain,
+            this.ctx.currentTime,
+            0.015
+          );
+        }
+        return this.isMuted;
+      }
+
+      startBeat(difficultyRatio = 0, onBeatCallback = null) {
+        if (!this.ctx) return;
+        this.stopBeat();
+        this.onBeatCallback = onBeatCallback;
+        this.stepIndex = 0;
+        this.currentBPM = this.computeBPM(difficultyRatio);
+        this.nextNoteTime = this.ctx.currentTime + 0.08;
+        this.isPlaying = true;
+        this.timerId = setInterval(() => this.scheduler(), CONFIG.audio.scheduleIntervalMs);
+      }
+
+      stopBeat() {
+        this.isPlaying = false;
+        if (this.timerId !== null) {
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+      }
+
+      computeBPM(difficultyRatio) {
+        const clamped = Math.max(0, Math.min(1, difficultyRatio));
+        return CONFIG.audio.baseBPM + (CONFIG.audio.maxBPM - CONFIG.audio.baseBPM) * clamped;
+      }
+
+      setDifficultyRatio(difficultyRatio) {
+        this.currentBPM = this.computeBPM(difficultyRatio);
+      }
+
+      scheduler() {
+        if (!this.isPlaying || !this.ctx) return;
+        const secondsPerBeat = 60.0 / this.currentBPM;
+        const stepDuration = secondsPerBeat / 4;
+
+        while (this.nextNoteTime < this.ctx.currentTime + CONFIG.audio.lookaheadSec) {
+          this.scheduleStep(this.stepIndex, this.nextNoteTime, stepDuration);
+          if (this.onBeatCallback) {
+            this.onBeatCallback(this.stepIndex, this.nextNoteTime, this.currentBPM);
+          }
+          this.nextNoteTime += stepDuration;
+          this.stepIndex = (this.stepIndex + 1) % 16;
+        }
+      }
+
+      scheduleStep(step, time, stepDuration) {
+        // 柔和棉花糖節拍（每拍低音點、第 2/4 拍輕拍手）
+        if (step % 4 === 0) {
+          this.playSoftPulse(time);
+        }
+        if (step === 4 || step === 12) {
+          this.playLightClap(time);
+        }
+        if (step % 2 === 0) {
+          this.playChimeTick(time, step % 4 === 2 ? 0.045 : 0.025);
+        }
+
+        // 甜美八音盒旋律（C 大調五聲音階）
+        const melody = [
+          523.25, 0, 659.25, 783.99,
+          880.0, 0, 783.99, 659.25,
+          587.33, 0, 783.99, 880.0,
+          1046.5, 0, 783.99, 659.25,
+        ];
+        const freq = melody[step % melody.length];
+        if (freq > 0) {
+          this.playMusicBox(time, freq, stepDuration * 2.4);
+        }
+      }
+
+      playSoftPulse(time) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(130, time);
+        osc.frequency.exponentialRampToValueAtTime(58, time + 0.14);
+        gain.gain.setValueAtTime(0.32, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(time);
+        osc.stop(time + 0.17);
+      }
+
+      playLightClap(time) {
+        const bufferSize = Math.floor(this.ctx.sampleRate * 0.07);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2400, time);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.11, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.07);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.masterGain);
+        noise.start(time);
+      }
+
+      playChimeTick(time, vol) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(2600, time);
+        gain.gain.setValueAtTime(vol, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.03);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(time);
+        osc.stop(time + 0.035);
+      }
+
+      playMusicBox(time, freq, duration) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, time);
+        gain.gain.setValueAtTime(0.001, time);
+        gain.gain.linearRampToValueAtTime(0.13, time + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, time + duration);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(time);
+        osc.stop(time + duration + 0.03);
+      }
+
+      playHitSound(laneIndex, isPerfect) {
+        if (!this.ctx) return;
+        const time = this.ctx.currentTime;
+        const freq = laneIndex === 0 ? 783.99 : 987.77; // G5 / B5 清脆鈴音
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+        osc.frequency.exponentialRampToValueAtTime(freq * (isPerfect ? 1.25 : 1.1), time + 0.08);
+
+        gain.gain.setValueAtTime(isPerfect ? 0.28 : 0.18, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(time);
+        osc.stop(time + 0.15);
+
+        if (isPerfect) {
+          const bell = this.ctx.createOscillator();
+          const bellGain = this.ctx.createGain();
+          bell.type = 'sine';
+          bell.frequency.setValueAtTime(freq * 2, time);
+          bellGain.gain.setValueAtTime(0.12, time);
+          bellGain.gain.exponentialRampToValueAtTime(0.001, time + 0.09);
+          bell.connect(bellGain);
+          bellGain.connect(this.masterGain);
+          bell.start(time);
+          bell.stop(time + 0.1);
+        }
+      }
+
+      playMissSound() {
+        if (!this.ctx) return;
+        const time = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(290, time);
+        osc.frequency.exponentialRampToValueAtTime(195, time + 0.16);
+        gain.gain.setValueAtTime(0.14, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(time);
+        osc.stop(time + 0.19);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * Note 類別
+     * 馬卡龍棉花糖音符：圓潤造型、柔和邊框、高光與小腮紅
+     * =========================================================================
+     */
+    class Note {
+      constructor(lane, targetTime) {
+        this.lane = lane;
+        this.targetTime = targetTime;
+        this.hit = false;
+        this.missed = false;
+      }
+
+      draw(ctx, currentTime, travelTime, laneX, laneWidth, hitLineY) {
+        if (this.hit || this.missed) return;
+
+        const timeRemaining = this.targetTime - currentTime;
+        const progress = 1 - timeRemaining / travelTime;
+        const y = hitLineY * progress;
+
+        if (y < -60 || y > hitLineY + 120) return;
+
+        const colorSet = CONFIG.laneColors[this.lane];
+        const pad = Math.max(12, laneWidth * 0.12);
+        const w = laneWidth - pad * 2;
+        const h = CONFIG.noteHeight;
+        const x = laneX + pad;
+        const radius = h / 2;
+
+        ctx.save();
+        // 棉花糖陰影
+        ctx.fillStyle = colorSet.glow;
+        ctx.beginPath();
+        ctx.roundRect(x, y - h / 2 + 4, w, h, radius);
+        ctx.fill();
+
+        // 主體
+        ctx.fillStyle = colorSet.main;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(x, y - h / 2, w, h, radius);
+        ctx.fill();
+        ctx.stroke();
+
+        // 頂部奶霜高光
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.beginPath();
+        ctx.roundRect(x + 12, y - h / 2 + 5, Math.max(18, w * 0.42), 6, 3);
+        ctx.fill();
+
+        // 可愛小腮紅
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.arc(x + 22, y + 3, 4.5, 0, Math.PI * 2);
+        ctx.arc(x + w - 22, y + 3, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * ParticleEffect 類別
+     * 小星星、愛心粒子爆散、果凍彈跳光圈與可愛浮動判定文字
+     * =========================================================================
+     */
+    class ParticleEffect {
+      constructor() {
+        this.particles = [];
+        this.rings = [];
+        this.texts = [];
+        this.laneFlash = [0, 0];
+        this.beatPulse = 0;
+      }
+
+      clear() {
+        this.particles.length = 0;
+        this.rings.length = 0;
+        this.texts.length = 0;
+        this.laneFlash = [0, 0];
+        this.beatPulse = 0;
+      }
+
+      triggerLaneFlash(lane, intensity = 0.85) {
+        this.laneFlash[lane] = Math.max(this.laneFlash[lane], intensity);
+      }
+
+      triggerBeatPulse() {
+        this.beatPulse = 1;
+      }
+
+      spawnHitBurst(x, y, color, count = 16, isPerfect = true) {
+        const shapes = ['star', 'heart', 'dot'];
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+          const speed = (isPerfect ? 150 : 105) + Math.random() * (isPerfect ? 210 : 130);
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 65,
+            size: (isPerfect ? 7 : 5.5) + Math.random() * 5,
+            color: i % 4 === 0 ? '#ffd38a' : color,
+            shape: shapes[i % shapes.length],
+            rotation: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 6,
+            life: 1,
+            decay: 1.55 + Math.random() * 1.1,
+          });
+        }
+
+        // 果凍彈跳光圈
+        this.rings.push({
+          x,
+          y,
+          radius: 14,
+          maxRadius: isPerfect ? 96 : 64,
+          color,
+          life: 1,
+          decay: 2.3,
+        });
+      }
+
+      spawnJudgmentText(x, y, label, color) {
+        this.texts.push({
+          x,
+          y,
+          vy: -76,
+          label,
+          color,
+          life: 1,
+          decay: 1.38,
+        });
+      }
+
+      drawStar(ctx, size) {
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const outer = (i * Math.PI * 2) / 5 - Math.PI / 2;
+          const inner = outer + Math.PI / 5;
+          const ox = Math.cos(outer) * size;
+          const oy = Math.sin(outer) * size;
+          const ix = Math.cos(inner) * (size * 0.45);
+          const iy = Math.sin(inner) * (size * 0.45);
+          if (i === 0) ctx.moveTo(ox, oy);
+          else ctx.lineTo(ox, oy);
+          ctx.lineTo(ix, iy);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      drawHeart(ctx, size) {
+        const s = size * 0.65;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.8);
+        ctx.bezierCurveTo(-s * 1.4, -s * 0.2, -s * 0.7, -s * 1.3, 0, -s * 0.45);
+        ctx.bezierCurveTo(s * 0.7, -s * 1.3, s * 1.4, -s * 0.2, 0, s * 0.8);
+        ctx.fill();
+      }
+
+      update(dt) {
+        this.beatPulse = Math.max(0, this.beatPulse - dt * 3.4);
+        for (let i = 0; i < this.laneFlash.length; i++) {
+          this.laneFlash[i] = Math.max(0, this.laneFlash[i] - dt * 4.2);
+        }
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.rotation += p.vRot * dt;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) this.particles.splice(i, 1);
+        }
+
+        for (let i = this.rings.length - 1; i >= 0; i--) {
+          const r = this.rings[i];
+          // 果凍彈性放大
+          const bounce = 1 + Math.sin((1 - r.life) * Math.PI) * 0.14;
+          r.radius += (r.maxRadius * bounce - r.radius) * Math.min(1, dt * 11);
+          r.life -= r.decay * dt;
+          if (r.life <= 0) this.rings.splice(i, 1);
+        }
+
+        for (let i = this.texts.length - 1; i >= 0; i--) {
+          const t = this.texts[i];
+          t.y += t.vy * dt;
+          t.vy *= 0.93;
+          t.life -= t.decay * dt;
+          if (t.life <= 0) this.texts.splice(i, 1);
+        }
+      }
+
+      draw(ctx) {
+        ctx.save();
+
+        // 果凍彈跳光圈
+        for (const r of this.rings) {
+          ctx.globalAlpha = Math.max(0, r.life * 0.85);
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = 4 * r.life + 1;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // 小星星與愛心粒子
+        for (const p of this.particles) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation);
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.4;
+          if (p.shape === 'star') {
+            this.drawStar(ctx, p.size * p.life);
+          } else if (p.shape === 'heart') {
+            this.drawHeart(ctx, p.size * p.life);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 0.55 * p.life, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 可愛浮動判定文字
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const t of this.texts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, t.life);
+          ctx.font = '900 22px "Noto Sans TC", "Fredoka", sans-serif';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#fffdf9';
+          ctx.strokeText(t.label, t.x, t.y);
+          ctx.fillStyle = t.color;
+          ctx.fillText(t.label, t.x, t.y);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * GameScene 類別
+     * 核心遊戲迴圈、左右方向鍵 + 雙軌道觸控、譜面生成、判定與手帳畫布渲染
+     * =========================================================================
+     */
+    class GameScene {
+      constructor(canvas, audioManager) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.audio = audioManager;
+        this.effects = new ParticleEffect();
+
+        this.width = 0;
+        this.height = 0;
+        this.dpr = 1;
+        this.trackX = 0;
+        this.trackWidth = 0;
+        this.laneWidth = 0;
+        this.hitLineY = 0;
+
+        this.state = 'start';
+        this.score = 0;
+        this.highScore = StorageUtil.getHighScore();
+        this.isNewRecord = false;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.hp = CONFIG.hp.initial;
+        this.counts = { perfect: 0, good: 0, miss: 0 };
+
+        this.pauseStartedAt = 0;
+        this.elapsedPlayTime = 0;
+        this.difficultyRatio = 0;
+        this.nextSpawnTime = 0;
+        this.lastPatternLane = -1;
+
+        this.notes = [];
+        this.keyDown = [false, false];
+        this.touchMap = new Map();
+
+        this.rafId = null;
+        this.lastFrameTime = 0;
+
+        this.bindEvents();
+        this.resize();
+        this.syncHighScoreUI();
+      }
+
+      bindEvents() {
+        window.addEventListener('keydown', (e) => {
+          if (e.repeat) return;
+          if (e.code === 'Escape' || e.code === 'KeyP') {
+            if (this.state === 'playing') this.pause();
+            else if (this.state === 'paused') this.resume();
+            return;
+          }
+          const lane = CONFIG.keys.indexOf(e.code);
+          if (lane !== -1) {
+            e.preventDefault();
+            this.handleLanePress(lane);
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          const lane = CONFIG.keys.indexOf(e.code);
+          if (lane !== -1) {
+            this.handleLaneRelease(lane);
+          }
+        });
+
+        this.canvas.addEventListener('pointerdown', (e) => {
+          if (this.state !== 'playing') return;
+          const lane = this.getLaneFromClientX(e.clientX);
+          if (lane !== -1) {
+            this.canvas.setPointerCapture(e.pointerId);
+            this.touchMap.set(e.pointerId, lane);
+            this.handleLanePress(lane);
+          }
+        });
+
+        const releasePointer = (e) => {
+          if (this.touchMap.has(e.pointerId)) {
+            const lane = this.touchMap.get(e.pointerId);
+            this.touchMap.delete(e.pointerId);
+            this.handleLaneRelease(lane);
+          }
+        };
+
+        this.canvas.addEventListener('pointerup', releasePointer);
+        this.canvas.addEventListener('pointercancel', releasePointer);
+        window.addEventListener('resize', () => this.resize());
+
+        document.getElementById('btn-start').addEventListener('click', () => this.startGame());
+        document.getElementById('btn-pause').addEventListener('click', () => this.pause());
+        document.getElementById('btn-resume').addEventListener('click', () => this.resume());
+        document.getElementById('btn-restart-pause').addEventListener('click', () => this.startGame());
+        document.getElementById('btn-restart-go').addEventListener('click', () => this.startGame());
+        document.getElementById('btn-home-pause').addEventListener('click', () => this.goHome());
+        document.getElementById('btn-home-go').addEventListener('click', () => this.goHome());
+
+        document.getElementById('btn-mute').addEventListener('click', () => {
+          const muted = this.audio.toggleMute();
+          document.getElementById('icon-sound-on').classList.toggle('hidden', muted);
+          document.getElementById('icon-sound-off').classList.toggle('hidden', !muted);
+        });
+      }
+
+      resize() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.width = Math.max(320, rect.width);
+        this.height = Math.max(480, rect.height);
+
+        this.canvas.width = Math.floor(this.width * this.dpr);
+        this.canvas.height = Math.floor(this.height * this.dpr);
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+        const maxTrackWidth = Math.min(this.width - 20, 390);
+        this.trackWidth = Math.max(220, maxTrackWidth);
+        this.trackX = (this.width - this.trackWidth) / 2;
+        this.laneWidth = this.trackWidth / CONFIG.lanes;
+        this.hitLineY = this.height * CONFIG.hitLineRatio;
+      }
+
+      getLaneFromClientX(clientX) {
+        const rect = this.canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        if (x < this.trackX || x > this.trackX + this.trackWidth) return -1;
+        const lane = Math.floor((x - this.trackX) / this.laneWidth);
+        return Math.max(0, Math.min(CONFIG.lanes - 1, lane));
+      }
+
+      syncHighScoreUI() {
+        const hs = String(this.highScore);
+        document.getElementById('start-high-score').textContent = hs;
+        document.getElementById('hud-high-score').textContent = hs;
+      }
+
+      setScreen(screenName) {
+        document.getElementById('screen-start').classList.toggle('hidden', screenName !== 'start');
+        document.getElementById('screen-pause').classList.toggle('hidden', screenName !== 'pause');
+        document.getElementById('screen-gameover').classList.toggle('hidden', screenName !== 'gameover');
+        document.getElementById('hud').classList.toggle('hidden', screenName === 'start');
+      }
+
+      async startGame() {
+        await this.audio.unlock();
+
+        this.score = 0;
+        this.isNewRecord = false;
+        this.combo = 0;
+        this.maxCombo = 0;
+        this.hp = CONFIG.hp.initial;
+        this.counts = { perfect: 0, good: 0, miss: 0 };
+        this.elapsedPlayTime = 0;
+        this.difficultyRatio = 0;
+        this.notes = [];
+        this.effects.clear();
+        this.lastPatternLane = -1;
+
+        const now = this.audio.now();
+        this.nextSpawnTime = now + 0.65;
+        this.state = 'playing';
+
+        this.setScreen('playing');
+        this.updateHUD();
+
+        this.audio.startBeat(0, (step) => {
+          if (step % 4 === 0 && this.state === 'playing') {
+            this.effects.triggerBeatPulse();
+          }
+        });
+
+        this.lastFrameTime = performance.now();
+        if (!this.rafId) {
+          this.rafId = requestAnimationFrame((t) => this.loop(t));
+        }
+      }
+
+      pause() {
+        if (this.state !== 'playing') return;
+        this.state = 'paused';
+        this.pauseStartedAt = this.audio.now();
+        this.audio.stopBeat();
+        this.setScreen('pause');
+      }
+
+      resume() {
+        if (this.state !== 'paused') return;
+        const pausedDuration = Math.max(0, this.audio.now() - this.pauseStartedAt);
+        for (const note of this.notes) {
+          note.targetTime += pausedDuration;
+        }
+        this.nextSpawnTime += pausedDuration;
+        this.state = 'playing';
+        this.setScreen('playing');
+        this.audio.startBeat(this.difficultyRatio, (step) => {
+          if (step % 4 === 0 && this.state === 'playing') {
+            this.effects.triggerBeatPulse();
+          }
+        });
+        this.lastFrameTime = performance.now();
+      }
+
+      goHome() {
+        this.state = 'start';
+        this.audio.stopBeat();
+        this.notes = [];
+        this.effects.clear();
+        this.syncHighScoreUI();
+        this.setScreen('start');
+      }
+
+      gameOver() {
+        this.state = 'gameover';
+        this.audio.stopBeat();
+
+        const totalJudged = this.counts.perfect + this.counts.good + this.counts.miss;
+        const weighted = this.counts.perfect + this.counts.good * 0.6;
+        const accuracy = totalJudged > 0 ? (weighted / totalJudged) * 100 : 0;
+
+        document.getElementById('go-score').textContent = String(this.score);
+        document.getElementById('go-high-score').textContent = String(this.highScore);
+        document.getElementById('go-max-combo').textContent = String(this.maxCombo);
+        document.getElementById('go-accuracy').textContent = `${accuracy.toFixed(1)}%`;
+        document.getElementById('go-perfect').textContent = String(this.counts.perfect);
+        document.getElementById('go-good').textContent = String(this.counts.good);
+        document.getElementById('go-miss').textContent = String(this.counts.miss);
+        document.getElementById('gameover-new-record').classList.toggle('hidden', !this.isNewRecord);
+
+        this.setScreen('gameover');
+      }
+
+      handleLanePress(lane) {
+        this.keyDown[lane] = true;
+        this.effects.triggerLaneFlash(lane, 0.75);
+        if (this.state !== 'playing') return;
+
+        const now = this.audio.now();
+        let candidate = null;
+        let bestDelta = Infinity;
+
+        for (const note of this.notes) {
+          if (note.lane !== lane || note.hit || note.missed) continue;
+          const delta = Math.abs(note.targetTime - now);
+          if (delta <= CONFIG.timing.miss && delta < bestDelta) {
+            bestDelta = delta;
+            candidate = note;
+          }
+        }
+
+        const laneCenterX = this.trackX + lane * this.laneWidth + this.laneWidth / 2;
+        const color = CONFIG.laneColors[lane].main;
+
+        if (!candidate) {
+          this.audio.playHitSound(lane, false);
+          return;
+        }
+
+        candidate.hit = true;
+
+        if (bestDelta <= CONFIG.timing.perfect) {
+          this.applyJudgment('perfect', lane, laneCenterX, color);
+        } else if (bestDelta <= CONFIG.timing.good) {
+          this.applyJudgment('good', lane, laneCenterX, color);
+        } else {
+          this.applyJudgment('miss', lane, laneCenterX, '#d97762');
+        }
+      }
+
+      handleLaneRelease(lane) {
+        this.keyDown[lane] = false;
+      }
+
+      applyJudgment(type, lane, x, color) {
+        if (type === 'perfect') {
+          this.combo += 1;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          const mult = 1 + Math.floor(this.combo / CONFIG.scoring.comboBonusStep) * 0.1;
+          this.score += Math.round(CONFIG.scoring.perfect * mult);
+          this.hp = Math.min(CONFIG.hp.max, this.hp + CONFIG.hp.perfectHeal);
+          this.counts.perfect += 1;
+
+          this.audio.playHitSound(lane, true);
+          this.effects.spawnHitBurst(x, this.hitLineY, color, 18, true);
+          this.effects.spawnJudgmentText(x, this.hitLineY - 42, '超棒！', '#e06496');
+        } else if (type === 'good') {
+          this.combo += 1;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          const mult = 1 + Math.floor(this.combo / CONFIG.scoring.comboBonusStep) * 0.1;
+          this.score += Math.round(CONFIG.scoring.good * mult);
+          this.hp = Math.min(CONFIG.hp.max, this.hp + CONFIG.hp.goodHeal);
+          this.counts.good += 1;
+
+          this.audio.playHitSound(lane, false);
+          this.effects.spawnHitBurst(x, this.hitLineY, color, 10, false);
+          this.effects.spawnJudgmentText(x, this.hitLineY - 42, '甜甜的！', '#459e95');
+        } else {
+          this.combo = 0;
+          this.hp = Math.max(0, this.hp - CONFIG.hp.missDrain);
+          this.counts.miss += 1;
+
+          this.audio.playMissSound();
+          this.effects.spawnJudgmentText(x, this.hitLineY - 42, '漏接啦～', '#c87762');
+        }
+
+        if (this.score > this.highScore) {
+          this.highScore = this.score;
+          this.isNewRecord = true;
+          StorageUtil.setHighScore(this.highScore);
+        }
+
+        this.updateHUD();
+        if (this.hp <= 0) this.gameOver();
+      }
+
+      updateHUD() {
+        document.getElementById('hud-score').textContent = String(this.score);
+        document.getElementById('hud-high-score').textContent = String(this.highScore);
+        const hpPct = Math.max(0, Math.round(this.hp));
+        document.getElementById('hud-hp-text').textContent = `${hpPct}%`;
+        document.getElementById('hud-hp-bar').style.width = `${hpPct}%`;
+      }
+
+      getTravelTime() {
+        return (
+          CONFIG.baseTravelTime -
+          (CONFIG.baseTravelTime - CONFIG.minTravelTime) * this.difficultyRatio
+        );
+      }
+
+      spawnNotesIfNeeded(now) {
+        while (this.nextSpawnTime < now + this.getTravelTime() + 0.35) {
+          let lane = Math.floor(Math.random() * CONFIG.lanes);
+          if (lane === this.lastPatternLane && Math.random() < 0.45) {
+            lane = 1 - lane;
+          }
+          this.notes.push(new Note(lane, this.nextSpawnTime));
+          this.lastPatternLane = lane;
+
+          if (this.difficultyRatio > 0.35 && Math.random() < 0.1 + this.difficultyRatio * 0.15) {
+            this.notes.push(new Note(1 - lane, this.nextSpawnTime));
+          }
+
+          const beatSec = 60 / this.audio.currentBPM;
+          const stepOptions =
+            this.difficultyRatio < 0.25
+              ? [beatSec, beatSec * 0.5]
+              : this.difficultyRatio < 0.65
+              ? [beatSec * 0.5, beatSec * 0.5, beatSec * 0.25]
+              : [beatSec * 0.5, beatSec * 0.25, beatSec * 0.25];
+          this.nextSpawnTime += stepOptions[Math.floor(Math.random() * stepOptions.length)];
+        }
+      }
+
+      loop(timestamp) {
+        const dt = Math.min(0.05, Math.max(0.001, (timestamp - this.lastFrameTime) / 1000));
+        this.lastFrameTime = timestamp;
+
+        if (this.state === 'playing') {
+          this.elapsedPlayTime += dt;
+          this.difficultyRatio = Math.min(1, this.elapsedPlayTime / 100);
+          this.audio.setDifficultyRatio(this.difficultyRatio);
+
+          const now = this.audio.now();
+          this.spawnNotesIfNeeded(now);
+
+          for (let i = this.notes.length - 1; i >= 0; i--) {
+            const note = this.notes[i];
+            if (!note.hit && !note.missed && now - note.targetTime > CONFIG.timing.miss) {
+              note.missed = true;
+              const laneCenterX = this.trackX + note.lane * this.laneWidth + this.laneWidth / 2;
+              this.applyJudgment('miss', note.lane, laneCenterX, '#c87762');
+              if (this.state !== 'playing') break;
+            }
+            if (note.hit || note.missed || now - note.targetTime > 1.2) {
+              this.notes.splice(i, 1);
+            }
+          }
+        }
+
+        this.effects.update(dt);
+        this.render();
+        this.rafId = requestAnimationFrame((t) => this.loop(t));
+      }
+
+      render() {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.width, this.height);
+
+        ctx.save();
+
+        // 1. 手帳圓角軌道底板
+        ctx.fillStyle = CONFIG.paper.trackBg;
+        ctx.beginPath();
+        ctx.roundRect(this.trackX, 16, this.trackWidth, this.height - 28, 28);
+        ctx.fill();
+
+        // 2. 雙軌道按壓粉彩染色與虛線分隔
+        for (let i = 0; i < CONFIG.lanes; i++) {
+          const x = this.trackX + i * this.laneWidth;
+          const colorSet = CONFIG.laneColors[i];
+
+          const flash = this.effects.laneFlash[i];
+          if (flash > 0.01) {
+            ctx.globalAlpha = flash;
+            ctx.fillStyle = colorSet.tint;
+            ctx.beginPath();
+            ctx.roundRect(x + 4, 18, this.laneWidth - 8, this.height - 32, 24);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+
+          if (i > 0) {
+            ctx.save();
+            ctx.setLineDash([7, 7]);
+            ctx.strokeStyle = CONFIG.paper.lineColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(x, 26);
+            ctx.lineTo(x, this.height - 22);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // 軌道外框虛線
+        ctx.save();
+        ctx.setLineDash([9, 7]);
+        ctx.strokeStyle = '#d9c2ae';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(this.trackX, 16, this.trackWidth, this.height - 28, 28);
+        ctx.stroke();
+        ctx.restore();
+
+        // 3. 繪製下落棉花糖音符
+        const now = this.state === 'paused' ? this.pauseStartedAt : this.audio.now();
+        const travelTime = this.getTravelTime();
+        for (const note of this.notes) {
+          const laneX = this.trackX + note.lane * this.laneWidth;
+          note.draw(ctx, now, travelTime, laneX, this.laneWidth, this.hitLineY);
+        }
+
+        // 4. 節拍脈衝判定線
+        const lineThickness = 5 + this.effects.beatPulse * 4;
+        ctx.fillStyle = '#fff5f8';
+        ctx.strokeStyle = CONFIG.paper.hitLineColor;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(this.trackX + 8, this.hitLineY - lineThickness / 2, this.trackWidth - 16, lineThickness, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // 5. 底部左右雙軌道觸控/按鍵判定區
+        for (let i = 0; i < CONFIG.lanes; i++) {
+          const x = this.trackX + i * this.laneWidth;
+          const colorSet = CONFIG.laneColors[i];
+          const pressed = this.keyDown[i];
+          const pad = 10;
+          const boxY = this.hitLineY + 14;
+          const boxH = Math.max(54, this.height - boxY - 22);
+
+          ctx.fillStyle = pressed ? colorSet.main : colorSet.light;
+          ctx.strokeStyle = pressed ? '#ffffff' : colorSet.border;
+          ctx.lineWidth = pressed ? 3.5 : 2.5;
+          ctx.beginPath();
+          ctx.roundRect(x + pad, boxY + (pressed ? 3 : 0), this.laneWidth - pad * 2, boxH, 20);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = pressed ? '#ffffff' : CONFIG.paper.inkColor;
+          ctx.font = '900 22px "Fredoka", "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(
+            `${CONFIG.keyLabels[i]} ${i === 0 ? '薄荷' : '草莓'}`,
+            x + this.laneWidth / 2,
+            boxY + boxH / 2 + (pressed ? 3 : 0)
+          );
+        }
+
+        // 6. 粒子與浮動判定文字
+        this.effects.draw(ctx);
+
+        // 7. 連擊徽章
+        if (this.state === 'playing' && this.combo >= 2) {
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.font = '900 42px "Fredoka", sans-serif';
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = '#fffdf9';
+          ctx.strokeText(String(this.combo), this.width / 2, this.height * 0.28);
+          ctx.fillStyle = '#d4628f';
+          ctx.fillText(String(this.combo), this.width / 2, this.height * 0.28);
+
+          ctx.font = '800 13px "Noto Sans TC", sans-serif';
+          ctx.fillStyle = '#57a8a0';
+          ctx.fillText('連擊 COMBO ♡', this.width / 2, this.height * 0.28 + 28);
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const canvas = document.getElementById('game-canvas');
+      const audioManager = new AudioManager();
+      window.gameScene = new GameScene(canvas, audioManager);
+    });
+  </script>
+</body>
+</html>
